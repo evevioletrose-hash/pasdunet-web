@@ -1,127 +1,222 @@
 {
-  "player": {
-    "health": 10,
-    "name": "visitor",
-    "room": 0
-  },
-  "profile": "pasdu",
-  "rooms": [
-    {
-      "description": "The grass is unnaturally still. A rusted computer stands beneath a broken sky. A record shop lies north, and a garden east.",
-      "exits": [
-        {
-          "destination": 1,
-          "direction": "north"
-        },
-        {
-          "destination": 2,
-          "direction": "east"
-        }
-      ],
-      "name": "The Field"
-    },
-    {
-      "description": "A shop with no attendant. The shelves hold records that remember things. A narrow door leads north.",
-      "exits": [
-        {
-          "destination": 0,
-          "direction": "south"
-        },
-        {
-          "destination": 3,
-          "direction": "north"
-        }
-      ],
-      "name": "The Record Shop"
-    },
-    {
-      "description": "Magenta roses grow through the cracks in a ruined courtyard. Something made of ink moves among them.",
-      "exits": [
-        {
-          "destination": 0,
-          "direction": "west"
-        }
-      ],
-      "name": "The Ruined Garden"
-    },
-    {
-      "description": "An empty chair faces an old speaker. The room is waiting for a song.",
-      "exits": [
-        {
-          "destination": 1,
-          "direction": "south"
-        }
-      ],
-      "name": "The Listening Room"
-    }
-  ],
-  "things": [
-    {
-      "carried": false,
-      "components": {
-        "actor": true
-      },
-      "description": "A towering figure with a backwards CRT for a head. Cables trail behind its rusted casing. Somewhere on the other side a blue face is waiting.",
-      "keyword": "face",
-      "knowledge": [
-        {
-          "text": "The monitor hums. A little blue face looks sad.",
-          "topic": "greeting"
-        }
-      ],
-      "name": "FACE",
-      "room": 0,
-      "verbs": [
-        {
-          "name": "greet",
-          "reply": "greeting"
-        }
-      ]
-    },
-    {
-      "carried": false,
-      "description": "A small booklet with a rose stamped on its cover.",
-      "keyword": "handbook",
-      "knowledge": [
-        {
-          "text": "Type help for commands. Try examine face, greet face, north, east, or read handbook welcome.",
-          "topic": "welcome"
-        }
-      ],
-      "name": "A discarded handbook",
-      "room": 0
-    },
-    {
-      "carried": false,
-      "components": {
-        "fixed": true
-      },
-      "description": "The spines read XIII, EV, simple maths, and hey. Some of the sleeves are empty.",
-      "keyword": "records",
-      "name": "A shelf of records",
-      "room": 1
-    },
-    {
-      "carried": false,
-      "components": {
-        "actor": true
-      },
-      "description": "A tall figure drawn in restless black ink. Its face is a spiral with no centre.",
-      "keyword": "scribblebeast",
-      "name": "The Scribblebeast",
-      "room": 2
-    },
-    {
-      "carried": false,
-      "components": {
-        "fixed": true
-      },
-      "description": "There is no sound yet.",
-      "keyword": "speaker",
-      "name": "An old speaker",
-      "room": 3
-    }
-  ],
-  "turn": 0,
-  "version": 1
+	"version": 1,
+	"turn": 0,
+	"profile": "pasdu",
+	"player": {
+		"name": "visitor",
+		"health": 10,
+		"room": 0
+	},
+	"rooms": [
+		{
+			"name": "The Field",
+			"description": "The grass is um, green.",
+			"exits": [
+				{
+					"direction": "north",
+					"destination": 1
+				},
+				{
+					"direction": "east",
+					"destination": 2
+				}
+			]
+		},
+		{
+			"name": "The Record Shop",
+			"description": "A shop with no attendant. The shelves hold records that remember things. A narrow door leads north.",
+			"exits": [
+				{
+					"direction": "south",
+					"destination": 0
+				},
+				{
+					"direction": "north",
+					"destination": 3
+				}
+			]
+		},
+		{
+			"name": "The Ruined Garden",
+			"description": "Magenta roses grow through the cracks in a ruined courtyard. Something made of ink moves among them.",
+			"exits": [
+				{
+					"direction": "west",
+					"destination": 0
+				}
+			]
+		},
+		{
+			"name": "The Listening Room",
+			"description": "An empty chair faces an old speaker. The room is waiting for a song.",
+			"exits": [
+				{
+					"direction": "south",
+					"destination": 1
+				}
+			]
+		}
+	],
+	"things": [
+		{
+			"components": {
+				"actor": true,
+				"fixed": false,
+				"wanderer": {
+					"enabled": false,
+					"interval": 0,
+					"elapsed": 0,
+					"next_exit": 0,
+					"last_room": 0,
+					"has_last_room": false
+				}
+			},
+			"presence": "",
+			"keyword": "face",
+			"name": "FACE",
+			"description": "A towering figure with a backwards CRT for a head. Cables trail behind its rusted casing. Somewhere on the other side a blue face is waiting.",
+			"room": 0,
+			"carried": false,
+			"knowledge": [
+				{
+					"topic": "greeting",
+					"text": "The monitor hums. A little blue face looks sad."
+				}
+			],
+			"axes": [
+
+			],
+			"verbs": [
+				{
+					"name": "greet",
+					"effects": [
+
+					],
+					"reply": "greeting",
+					"rules": [
+
+					]
+				}
+			]
+		},
+		{
+			"components": {
+				"actor": false,
+				"fixed": false,
+				"wanderer": {
+					"enabled": false,
+					"interval": 0,
+					"elapsed": 0,
+					"next_exit": 0,
+					"last_room": 0,
+					"has_last_room": false
+				}
+			},
+			"presence": "",
+			"keyword": "handbook",
+			"name": "A discarded handbook",
+			"description": "A small booklet with a rose stamped on its cover.",
+			"room": 0,
+			"carried": false,
+			"knowledge": [
+				{
+					"topic": "welcome",
+					"text": "Type help for commands. Try examine face, greet face, north, east, or read handbook welcome."
+				}
+			],
+			"axes": [
+
+			],
+			"verbs": [
+
+			]
+		},
+		{
+			"components": {
+				"actor": false,
+				"fixed": true,
+				"wanderer": {
+					"enabled": false,
+					"interval": 0,
+					"elapsed": 0,
+					"next_exit": 0,
+					"last_room": 0,
+					"has_last_room": false
+				}
+			},
+			"presence": "",
+			"keyword": "records",
+			"name": "A shelf of records",
+			"description": "The spines read XIII, EV, simple maths, and hey. Some of the sleeves are empty.",
+			"room": 1,
+			"carried": false,
+			"knowledge": [
+
+			],
+			"axes": [
+
+			],
+			"verbs": [
+
+			]
+		},
+		{
+			"components": {
+				"actor": true,
+				"fixed": false,
+				"wanderer": {
+					"enabled": false,
+					"interval": 0,
+					"elapsed": 0,
+					"next_exit": 0,
+					"last_room": 0,
+					"has_last_room": false
+				}
+			},
+			"presence": "",
+			"keyword": "scribblebeast",
+			"name": "The Scribblebeast",
+			"description": "A tall figure drawn in restless black ink. Its face is a spiral with no centre.",
+			"room": 2,
+			"carried": false,
+			"knowledge": [
+
+			],
+			"axes": [
+
+			],
+			"verbs": [
+
+			]
+		},
+		{
+			"components": {
+				"actor": false,
+				"fixed": true,
+				"wanderer": {
+					"enabled": false,
+					"interval": 0,
+					"elapsed": 0,
+					"next_exit": 0,
+					"last_room": 0,
+					"has_last_room": false
+				}
+			},
+			"presence": "",
+			"keyword": "speaker",
+			"name": "An old speaker",
+			"description": "There is no sound yet.",
+			"room": 3,
+			"carried": false,
+			"knowledge": [
+
+			],
+			"axes": [
+
+			],
+			"verbs": [
+
+			]
+		}
+	]
 }
