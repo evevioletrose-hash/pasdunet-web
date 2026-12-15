@@ -3,27 +3,42 @@
   const $=id=>document.getElementById(id), canvas=$("face"), status=$("status");
   const ctx=canvas.getContext("2d",{alpha:false});
   const enc=new TextEncoder(), dec=new TextDecoder();
-  let mem,api,ready=false,admitted=false,failed=false;
+  let mem,api,ready=false,admitted=false,failed=false,initializing=true;
+  const booting=()=>ready&&api.face_boot_phase()!==0;
   const editionPath=new URLSearchParams(location.search).get("edition");
   let edition=null,editionBase=null,themeSerial=0;
-  const keyCodes={Enter:256,Tab:257,Escape:258,ArrowUp:259,ArrowDown:260,ArrowLeft:261,ArrowRight:262,Home:263,End:264,Backspace:265,Delete:266,PageUp:267,PageDown:268,F1:269,F4:270,F10:271};
+  const keyCodes={Enter:256,Tab:257,Escape:258,ArrowUp:259,ArrowDown:260,ArrowLeft:261,ArrowRight:262,Home:263,End:264,Backspace:265,Delete:266,PageUp:267,PageDown:268,F1:269,F4:270,F10:271,F3:272};
   const report=(msg,error=false)=>{status.textContent=msg;status.classList.toggle("error",error);};
   function controls(){
     const active=ready&&!failed&&api.web_active()===1;
-    for(const b of document.querySelectorAll("[data-key]"))b.disabled=!active;
+    const boot=booting();
+    for(const b of document.querySelectorAll("[data-key]"))b.disabled=!active||(boot&&!["256","258"].includes(b.dataset.key));
     $("resume").disabled=!ready||failed||!admitted||active;
-    $("save").disabled=!ready||failed||!admitted;
-    $("open").disabled=$("reset").disabled=!ready||failed;
+    $("save").disabled=!ready||failed||!admitted||boot;
+    $("open").disabled=$("reset").disabled=!ready||failed||boot;
+    $("theme").disabled=boot;
     if(edition) $("resume").hidden=active||!admitted;
   }
   function fail(err){failed=true;report("FACE stopped: "+err.message+". Reload to recover; unsaved memory may be lost.",true);controls();}
   function bytesIn(bytes){
     if(bytes.length>api.web_input_limit())throw Error("Input exceeds 1 MiB.");
-    new Uint8Array(mem.memory.buffer,api.web_input(),bytes.length).set(bytes);
+    const ptr=api.web_input();
+    new Uint8Array(mem.memory.buffer,ptr,bytes.length).set(bytes);
     return bytes.length;
   }
-  function bytesOut(){return new Uint8Array(mem.memory.buffer,api.web_output(),api.web_output_length()).slice();}
+  function bytesOut(){
+    const ptr=api.web_output(),length=api.web_output_length();
+    return new Uint8Array(mem.memory.buffer,ptr,length).slice();
+  }
+  // A WASM call may grow linear memory and detach its previous ArrayBuffer.
+  // Obtain the buffer AFTER all exports return; copy snapshots before any
+  // subsequent WASM call. Never retain a borrowed view across calls.
+  function frameSnapshot(){
+    const ptr=api.face_pixels(),w=api.face_width(),h=api.face_height();
+    return new Uint8Array(mem.memory.buffer,ptr,w*h*4).slice();
+  }
   function paint(){
+    if(initializing)return;
     const ptr=api.face_pixels(),w=api.face_width(),h=api.face_height();
     const pixels=new Uint8ClampedArray(mem.memory.buffer,ptr,w*h*4);
     ctx.imageSmoothingEnabled=false;
@@ -33,7 +48,7 @@
     if(!ready||failed)return;
     try{fn();paint();controls();}catch(err){fail(err);}
   }
-  function key(code){call(()=>api.face_key(code));}
+  function key(code){call(()=>{const was=booting();api.face_key(code);if(was&&!booting())report("Click screen to type.");});}
   function focus(){canvas.focus({preventScroll:true});}
   let pointerId=null,pointerObserved=false,buttonObserved=false,wheelObserved=false,cancelObserved=false,lastBox="";
   function pointerSample(clientX,clientY,down,focused,wheel=0){
@@ -142,7 +157,8 @@
     // Read native rendered pixels for the background; other browser chrome
     // stays deliberately neutral until semantic theme roles are exported.
     paint();
-    const px=ctx.getImageData(0,0,1,1).data;
+    const pixelPtr=api.face_pixels();
+    const px=new Uint8Array(mem.memory.buffer,pixelPtr,4);
     document.documentElement.style.setProperty("--edition-bg",`rgb(${px[0]},${px[1]},${px[2]})`);
     report("Theme: "+theme.label);
   }
@@ -176,12 +192,20 @@
     const paste=s=>expect(api.face_paste(bytesIn(enc.encode(s)))===1,"paste draft");
     const press=k=>expect(api.face_key(k)===1,"key "+k);
     const snapshot=()=>{expect(api.web_export_world()===1,"export");return JSON.parse(dec.decode(bytesOut()));};
-    pointerWitness(expect);
     const initial=snapshot();
+    expect(api.face_boot_begin(10)===1&&api.face_boot_phase()===1,"First Light begins");
+    const bootPixels=frameSnapshot();
+    expect(api.face_key(97)===1&&api.face_draft_length()===0,"boot consumes command keys");
+    expect(api.face_paste(bytesIn(enc.encode("look")))===0,"boot refuses paste");
+    expect(api.face_tick(11.7)===1&&api.face_boot_phase()===2,"DOGS welcome");
+    expect(frameSnapshot().some((v,i)=>v!==bootPixels[i]),"distinct boot frames");
+    expect(api.face_key(256)===1&&api.face_boot_phase()===0&&api.face_draft_length()===0,"skip consumed");
+    expect(api.face_boot_begin(20)===0&&JSON.stringify(snapshot())===JSON.stringify(initial),"boot once, world unchanged");
+    console.info("BIAS1 WEB FIRST LIGHT PASS: shared artwork, phases, input isolation, skip, unchanged world.");
+    pointerWitness(expect);
     expect(api.face_width()===1088&&api.face_height()===760,"logical dimensions");
-    const ptr=api.face_pixels(),rgba=new Uint8Array(mem.memory.buffer,ptr,1088*760*4);
-    expect(rgba[0]===12&&rgba[1]===19&&rgba[2]===17&&rgba[3]===255,"native palette");
-    const first=rgba.slice();
+    const first=frameSnapshot();
+    expect(first[0]===12&&first[1]===19&&first[2]===17&&first[3]===255,"native palette");
     expect(api.face_paste(bytesIn(enc.encode("é█📍")))===0,"non-ASCII command paste refused");
     expect(api.face_draft_length()===0,"refusal preserves empty draft");
     // The real shared completion control, driven through the CSS viewport
@@ -197,6 +221,14 @@
     pointerSample(px,py,true,true);
     expect(pointerSample(px,py,false,true)===1&&api.face_selected_choice()===1,"passive FACE row activation");
     expect(api.face_draft_length()===8&&JSON.stringify(snapshot())===JSON.stringify(initial),"pointer leaves draft/world unchanged");
+    const selected=api.face_selected_choice(),choices=api.face_choices();
+    press(272);expect(api.face_inspector_active()===1,"retained choice inspector");
+    press(256);press(257);press(97);
+    expect(api.face_paste(bytesIn(enc.encode("look")))===0,"inspection refuses paste");
+    expect(api.face_draft_length()===8&&api.face_choices()===choices&&api.face_selected_choice()===selected,"inspection preserves draft and choice");
+    press(258);expect(api.face_inspector_active()===0,"inspection closes");
+    expect(JSON.stringify(snapshot())===JSON.stringify(initial),"inspection leaves world unchanged");
+    console.info("FACE A4 WEB PASS: retained inspection, modal input isolation, unchanged world.");
     press(258);press(258);
     console.info("FACE0 BROWSER POINTER PASS: passive completion row, CSS mapping, no submission (synthetic input).");
     paste("read handbook wel");
@@ -209,7 +241,7 @@
     expect(snapshot().things.find(t=>t.keyword==="marmalade").axes.find(a=>a.name==="annoyance").value===10,"real conditional world");
     paste("/dig north Workshop");press(256);paste("north");press(256);
     const saved=snapshot();expect(saved.rooms[saved.player.room].name==="Workshop","authoring and travel");
-    const next=new Uint8Array(mem.memory.buffer,api.face_pixels(),1088*760*4);
+    const next=frameSnapshot();
     expect(next.some((v,i)=>v!==first[i]),"surface changes after commands");
     press(271);expect(api.web_active()===0,"detach");
     expect(api.face_resume()===1,"resume");
@@ -221,12 +253,19 @@
     const r=await fetch("stein.wasm");if(!r.ok)throw Error("WASM unavailable: "+r.status);
     const result=await WebAssembly.instantiate(await r.arrayBuffer(),odin.setupDefaultImports(mem,null,mem.memory));
     api=result.instance.exports;mem.setExports(api);
-    if(!api.memory||!api._start||!api.face_pixels)throw Error("Expected WEB1 Odin module");
+    if(!api.memory||!api._start||!api.face_pixels||!api.face_boot_begin||!api.face_boot_phase)throw Error("Expected WEB1 Odin module");
     mem.setMemory(api.memory);api._start();ready=true;
     canvas.width=api.face_width();canvas.height=api.face_height();
     await initEdition();
     await demo();
     if(edition)await selectTheme(edition.defaultTheme);
+    const testing=!edition&&new URLSearchParams(location.search).get("test")==="1";
+    initializing=false;
+    if(!testing){
+      if(api.face_boot_begin(performance.now()/1000)!==1)throw Error("Startup presentation refused");
+      report("First Light · Enter / Esc to continue");
+    }
+    paint();controls();
     const box=canvas.getBoundingClientRect();
     console.info("BIAS0 BROWSER: CSS box",box.width,box.height,"logical",api.face_width(),api.face_height(),"contain; mouse-class absolute/primary/wheel/focus declared; touch/gamepad/relative adapters unsupported");
     for(const type of ["pointerdown","pointermove","pointerup"])canvas.addEventListener(type,pointerEvent);
@@ -234,11 +273,13 @@
     canvas.addEventListener("lostpointercapture",e=>{if(pointerId!==null)cancelPointer(e);});
     canvas.addEventListener("blur",cancelPointer);
     window.addEventListener("blur",cancelPointer);
-    if(!edition&&new URLSearchParams(location.search).get("test")==="1")witness();
+    if(testing)witness();
     canvas.addEventListener("keydown",e=>{
       if(e.ctrlKey||e.metaKey||e.altKey)return;
       const code=keyCodes[e.key]??(e.key.length===1&&e.key.charCodeAt(0)>=32&&e.key.charCodeAt(0)<=126?e.key.charCodeAt(0):null);
-      if(code===null)return;e.preventDefault();key(code);
+      if(code===null)return;e.preventDefault();
+      if(e.repeat&&(code===256||code===258||code===272))return;
+      key(code);
     });
     canvas.addEventListener("paste",e=>{
       e.preventDefault();
@@ -278,7 +319,11 @@
     window.addEventListener("beforeunload",e=>{if(!edition&&admitted&&!failed){e.preventDefault();e.returnValue="";}});
     function tick(now){
       if(failed)return;
-      try{if(api.face_tick(now/1000)===1)paint();}catch(err){fail(err);return;}
+      try{
+        const was=booting();
+        if(api.face_tick(now/1000)===1)paint();
+        if(was&&!booting()){controls();report("Click screen to type.");}
+      }catch(err){fail(err);return;}
       requestAnimationFrame(tick);
     }
     requestAnimationFrame(tick);
