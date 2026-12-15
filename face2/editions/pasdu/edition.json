@@ -1,0 +1,29 @@
+{
+  "format": "stein.web.edition",
+  "version": 1,
+  "title": "PASDUNET / FACE",
+  "world": "world.json",
+  "defaultTheme": 0,
+  "themes": [
+    {
+      "label": "Pasdu",
+      "palette": "palettes/pasdu.json",
+      "roles": [
+        "pasdu/background",
+        "pasdu/panel",
+        "pasdu/accent",
+        "pasdu/text"
+      ]
+    },
+    {
+      "label": "HOL",
+      "palette": "palettes/hol.json",
+      "roles": [
+        "hol/background",
+        "hol/panel",
+        "hol/accent",
+        "hol/text"
+      ]
+    }
+  ]
+}
